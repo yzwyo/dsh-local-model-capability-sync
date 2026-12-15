@@ -49,6 +49,8 @@ dsh plugin --profile <你的profile> add github:yzwyo/dsh-local-model-capability
 
 地址列表存在当前 profile 的 `cordis.patch.yml` 里，这个插件对应的 `config.endpoints` 下。
 
+可选的 `config.maxOutputTokens`（默认 `32768`）：服务端 `/models` 没有上报输出上限时，写回的 `maxTokens` 会取「这个值」和「上下文 − 8」里较小的一个。不要把它设得接近上下文长度——DSH 会把 `maxTokens` 当作每次请求的输出预留，并从同一份上下文里扣掉它；预留太大时自动压缩会算不出可用的消息预算（`reservedCompletionTokens` 占满窗口，压缩直接不工作），日常请求也更容易和真实的 prompt 撞车。
+
 可选的 `config.launcherRunDir`（默认空）填写 StrataDeck 启动器的 `run` 目录后，插件会把该目录里各 profile 的 `--max-context` 作为 `strata` 模型没有在线读取到时的回退值；留空则不读取任何启动器文件。
 
 ## 读取的字段
@@ -56,7 +58,7 @@ dsh plugin --profile <你的profile> add github:yzwyo/dsh-local-model-capability
 | 目标 | 依次尝试的服务端字段 |
 |---|---|
 | 上下文长度 | `context_length` → `max_model_len` → `limit.context` → `meta.n_ctx` |
-| 输出上限 | `limit.output` → `max_tokens` → `meta.llamaswap.max_output_tokens`；都没有时按上下文长度减 8 计算 |
+| 输出上限 | `limit.output` → `max_tokens` → `meta.llamaswap.max_output_tokens`；都没有时取 `min(maxOutputTokens, 上下文长度 − 8)`（`maxOutputTokens` 默认 32768） |
 | 思考档位 | `reasoning.supported_efforts` → `reasoning.efforts` → `reasoning_efforts` → `reasoningEfforts` → `supported_reasoning_efforts` → `capabilities.reasoning.efforts` → `meta.reasoning.supported_efforts` |
 
 写回的档位键限定为 `off`、`minimal`、`low`、`medium`、`high`、`xhigh`、`max`；服务端只给 `off` 或全是无法识别的档位时，不覆盖原配置。

@@ -1,6 +1,6 @@
 {
   "name": "dsh-local-model-capability-sync",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "type": "module",
   "description": "本地模型能力同步：在插件配置里填写本机推理服务的 API 地址（可添加多个），DSH 启动或新建会话时自动读取其 /models，把上下文长度、输出上限和思考档位写回 llm-pi-ai 的对应模型。支持 Strata、Basalt 及任意 OpenAI 兼容引擎。",
   "exports": {

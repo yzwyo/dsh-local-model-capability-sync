@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Local model capability sync",
+    "description": "Add local API addresses in this plugin's configuration. On Harness start and on every new session it reads their /models endpoint and writes the advertised context window, output limit and reasoning effort levels into the matching llm-pi-ai models, so a new model or a changed engine port needs no hand-edited YAML. Works with Strata, Basalt and any other OpenAI-compatible server; with no addresses configured it still follows loopback llm-pi-ai routes automatically. Writing re-applies the llm-pi-ai row, which can interrupt a model request streaming at that moment.",
+    "detail": "docs/DETAIL.md"
+  }
+}

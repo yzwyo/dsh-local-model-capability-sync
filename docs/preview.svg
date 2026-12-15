@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" role="img" aria-label="A local engine's advertised capacities are read by the plugin and written into the llm-pi-ai route row">
+  <rect x="0" y="0" width="640" height="300" rx="14" fill="#0f172a"/>
+
+  <rect x="32" y="56" width="190" height="180" rx="12" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+  <rect x="48" y="74" width="158" height="30" rx="6" fill="#0b1220" stroke="#334155" stroke-width="2"/>
+  <rect x="48" y="112" width="158" height="30" rx="6" fill="#0b1220" stroke="#334155" stroke-width="2"/>
+  <rect x="48" y="150" width="158" height="30" rx="6" fill="#0b1220" stroke="#334155" stroke-width="2"/>
+  <rect x="60" y="83" width="96" height="12" rx="3" fill="#22d3ee"/>
+  <rect x="60" y="121" width="72" height="12" rx="3" fill="#a78bfa"/>
+  <rect x="60" y="159" width="118" height="12" rx="3" fill="#34d399"/>
+  <circle cx="194" cy="89" r="5" fill="#e2e8f0"/>
+  <circle cx="194" cy="127" r="5" fill="#e2e8f0"/>
+  <circle cx="194" cy="165" r="5" fill="#e2e8f0"/>
+  <rect x="48" y="196" width="158" height="26" rx="13" fill="none" stroke="#64748b" stroke-width="2"/>
+  <circle cx="68" cy="209" r="4" fill="#64748b"/>
+  <circle cx="84" cy="209" r="4" fill="#64748b"/>
+
+  <path d="M232 148 L286 148" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round"/>
+  <path d="M274 140 L288 148 L274 156" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <circle cx="320" cy="148" r="30" fill="#0b1220" stroke="#22d3ee" stroke-width="3"/>
+  <path d="M307 139 A 18 18 0 0 1 333 142" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M333 157 A 18 18 0 0 1 307 154" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M329 133 L333 142 L342 138" fill="none" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M311 163 L307 154 L298 158" fill="none" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <path d="M352 148 L406 148" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round"/>
+  <path d="M394 140 L408 148 L394 156" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="418" y="56" width="190" height="180" rx="12" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+  <rect x="434" y="76" width="158" height="34" rx="6" fill="#0b1220" stroke="#334155" stroke-width="2"/>
+  <rect x="434" y="120" width="158" height="34" rx="6" fill="#0b1220" stroke="#334155" stroke-width="2"/>
+  <rect x="434" y="164" width="158" height="34" rx="6" fill="#0b1220" stroke="#334155" stroke-width="2"/>
+  <rect x="446" y="88" width="104" height="10" rx="3" fill="#22d3ee"/>
+  <rect x="446" y="132" width="78" height="10" rx="3" fill="#a78bfa"/>
+  <rect x="446" y="176" width="126" height="10" rx="3" fill="#34d399"/>
+  <path d="M528 93 L533 99 L543 87" fill="none" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M528 137 L533 143 L543 131" fill="none" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M528 181 L533 187 L543 175" fill="none" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <path d="M320 186 L320 228" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round"/>
+  <path d="M312 220 L320 234 L328 220" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="248" y="238" width="144" height="36" rx="8" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+  <rect x="264" y="250" width="56" height="4" rx="2" fill="#22d3ee"/>
+  <rect x="264" y="260" width="92" height="4" rx="2" fill="#475569"/>
+</svg>

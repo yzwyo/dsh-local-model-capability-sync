@@ -1,0 +1,6 @@
+- insert:
+    - id: local-model-capability-sync
+      name: dsh-local-model-capability-sync
+      config:
+        endpoints: []
+        launcherRunDir: ''

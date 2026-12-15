@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Local model capability sync">
+  <rect width="64" height="64" rx="14" fill="#0f172a"/>
+  <path d="M16 26a16 16 0 0 1 26-6" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round"/>
+  <path d="M48 38a16 16 0 0 1-26 6" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round"/>
+  <path d="M40 16l4 4-4 4M24 48l-4-4 4-4" fill="none" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="28" y="28" width="8" height="8" rx="2" fill="#e2e8f0"/>
+</svg>

@@ -31,14 +31,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const LAUNCHER_PROVIDER = 'strata'
-/* Servers that do not advertise an output limit can still generate up to
- * context minus the small reserve the Strata launcher profiles used. */
+/* Keep a few tokens for the prompt when a server advertises an output limit
+ * that reaches past its own context window. */
 const OUTPUT_RESERVE = 8
-/* A server that reports no output limit gets this conservative per-response
- * cap instead of context minus the reserve: DSH charges maxTokens against the
- * same window, keeps it for compaction pressure and needs the rest for
- * messages, so a cap of nearly the whole context leaves no room to compact. */
-const DEFAULT_MAX_OUTPUT_TOKENS = 32768
 /* pi-ai's selectable reasoning levels, in DSH's canonical escalation order. */
 const THINKING_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
 const TIMEOUT_MS = 6000
@@ -58,9 +53,6 @@ const editable = (schema) => schema.extra('volatile', true)
 export const Config = z.object({
   endpoints: editable(z.array(z.string())).description(
     'Local OpenAI-compatible API base URLs to read model context, output and reasoning capabilities from, for example http://127.0.0.1:8081/v1. Add as many as needed; an empty list still follows loopback providers configured in llm-pi-ai.',
-  ),
-  maxOutputTokens: editable(z.number().step(1).min(1).default(DEFAULT_MAX_OUTPUT_TOKENS)).description(
-    'Per-response output cap written as the model maxTokens when the server advertises no output limit. Keep it well below the context window so DSH keeps room for messages and compaction (default 32768).',
   ),
   launcherRunDir: editable(z.string().default('')).description(
     'Optional StrataDeck launcher run directory, for example C:\\StrataDeck\\run. Its saved per-profile JSON files are a fallback for strata models that are not loaded now. Leave empty to skip that fallback.',
@@ -216,8 +208,12 @@ function sameReasoningEfforts(current, next) {
   return true
 }
 
-/** Capacities the server advertises for the models it has loaded right now. */
-async function readLive(baseURL, signal, fallbackMaxTokens) {
+/**
+ * Capacities the server advertises for the models it has loaded right now.
+ * A model without an advertised output limit carries maxTokens: null so the
+ * sync can remove a fallback value it wrote earlier.
+ */
+async function readLive(baseURL, signal) {
   const endpoint = `${baseURL.replace(/\/+$/, '')}/models`
   const response = await fetch(endpoint, { signal })
   if (!response.ok) throw new Error(`HTTP ${String(response.status)}`)
@@ -236,16 +232,14 @@ async function readLive(baseURL, signal, fallbackMaxTokens) {
     let maxTokens = positive(raw.limit?.output)
       ?? positive(raw.max_tokens)
       ?? positive(raw.meta?.llamaswap?.max_output_tokens)
-    if (contextWindow !== undefined && maxTokens === undefined) {
-      maxTokens = Math.max(1, Math.min(fallbackMaxTokens, contextWindow - OUTPUT_RESERVE))
-    } else if (contextWindow !== undefined && maxTokens !== undefined) {
+    if (contextWindow !== undefined && maxTokens !== undefined) {
       maxTokens = Math.min(maxTokens, Math.max(1, contextWindow - OUTPUT_RESERVE))
     }
     const reasoningEfforts = reasoningEffortsFrom(raw)
     if (contextWindow === undefined && maxTokens === undefined && reasoningEfforts === undefined) continue
     const capacity = {
       ...contextWindow === undefined ? {} : { contextWindow },
-      ...maxTokens === undefined ? {} : { maxTokens },
+      maxTokens: maxTokens ?? null,
       ...reasoningEfforts === undefined ? {} : { reasoningEfforts },
     }
     note(found, normalize(raw.id), capacity, { label: `live:${endpoint}`, live: true })
@@ -259,7 +253,7 @@ async function readLive(baseURL, signal, fallbackMaxTokens) {
  * has the value it will start with. `base_model` is deliberately ignored: the
  * launcher duplicates it across profiles.
  */
-function readLauncher(runDir, fallbackMaxTokens) {
+function readLauncher(runDir) {
   const found = new Map()
   const dir = typeof runDir === 'string' ? runDir.trim() : ''
   if (dir.length === 0) return found
@@ -285,7 +279,8 @@ function readLauncher(runDir, fallbackMaxTokens) {
     if (!Number.isInteger(value) || value <= 0) continue
     const capacity = {
       contextWindow: value,
-      maxTokens: Math.max(1, Math.min(fallbackMaxTokens, value - OUTPUT_RESERVE)),
+      /* The launcher only states a context size; no output limit is reported. */
+      maxTokens: null,
     }
     const profile = name.replace(/\.json$/i, '')
     const source = { label: `launcher:${profile}` }
@@ -317,13 +312,20 @@ function synchronize(config, capacitiesByProvider) {
         log(`model ${providerName}/${String(model.id)}: no live or launcher capacity, left unchanged`)
         continue
       }
-      log(`model ${providerName}/${String(model.id)}: resolved ${String(capacity.contextWindow)}/${String(capacity.maxTokens)} from ${capacity.source}`)
+      const maxTokensLabel = capacity.maxTokens === null ? 'not reported' : String(capacity.maxTokens)
+      log(`model ${providerName}/${String(model.id)}: resolved ${String(capacity.contextWindow)}/${maxTokensLabel} from ${capacity.source}`)
       if (capacity.contextWindow !== undefined && model.contextWindow !== capacity.contextWindow) {
         log(`model ${providerName}/${String(model.id)}: contextWindow ${String(model.contextWindow)} -> ${String(capacity.contextWindow)} (${capacity.source})`)
         model.contextWindow = capacity.contextWindow
         changed = true
       }
-      if (capacity.maxTokens !== undefined && model.maxTokens !== capacity.maxTokens) {
+      if (capacity.maxTokens === null) {
+        if (model.maxTokens !== undefined) {
+          log(`model ${providerName}/${String(model.id)}: maxTokens ${String(model.maxTokens)} -> removed (no output limit reported by ${capacity.source})`)
+          delete model.maxTokens
+          changed = true
+        }
+      } else if (capacity.maxTokens !== undefined && model.maxTokens !== capacity.maxTokens) {
         log(`model ${providerName}/${String(model.id)}: maxTokens ${String(model.maxTokens)} -> ${String(capacity.maxTokens)} (${capacity.source})`)
         model.maxTokens = capacity.maxTokens
         changed = true
@@ -413,10 +415,9 @@ async function synchronizeRoute(ctx, trigger, config) {
   })))}`)
 
   const liveSources = []
-  const fallbackMaxTokens = positive(valueOf(config?.maxOutputTokens)) ?? DEFAULT_MAX_OUTPUT_TOKENS
   await Promise.all([...endpoints.values()].map(async (entry) => {
     try {
-      const capacities = await readLive(entry.url, AbortSignal.timeout(TIMEOUT_MS), fallbackMaxTokens)
+      const capacities = await readLive(entry.url, AbortSignal.timeout(TIMEOUT_MS))
       log(`${trigger}: ${entry.url} live models ${JSON.stringify([...capacities.keys()])}`)
       if (capacities.size > 0) {
         liveSources.push({ order: entry.order, url: entry.url, capacities, providerNames: entry.providerNames })
@@ -428,7 +429,7 @@ async function synchronizeRoute(ctx, trigger, config) {
   }))
   liveSources.sort((left, right) => left.order - right.order)
 
-  const launcher = readLauncher(valueOf(config?.launcherRunDir), fallbackMaxTokens)
+  const launcher = readLauncher(valueOf(config?.launcherRunDir))
   const capacitiesByProvider = new Map()
   for (const { providerName, provider } of match.providers) {
     const models = Array.isArray(provider.models) ? provider.models : []

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "本地模型能力同步",
-    "description": "在插件配置里填写本机 API 地址（可添加多个）。DSH 启动时和每次新建会话时，查询这些地址的 /models 接口，把上报的上下文长度、输出上限和思考档位写回 llm-pi-ai 的对应模型，新增模型或更换引擎端口都不必再手改 YAML。支持 Strata、Basalt 及任意 OpenAI 兼容服务；地址留空时仍自动跟随 llm-pi-ai 中配置的本机回环路由。写入会重新加载 llm-pi-ai 行，可能中断当时正在流式输出的请求。",
+    "description": "在插件配置里填写本机 API 地址（可添加多个）。DSH 启动时和每次新建会话时，查询这些地址的 /models 接口，把上报的上下文长度、输出上限（仅在服务端上报时）和思考档位写回 llm-pi-ai 的对应模型；服务端未上报输出上限时，移除插件此前写入的 maxTokens。支持 Strata、Basalt 及任意 OpenAI 兼容服务；地址留空时仍自动跟随 llm-pi-ai 中配置的本机回环路由。写入会重新加载 llm-pi-ai 行，可能中断当时正在流式输出的请求。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

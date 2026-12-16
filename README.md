@@ -1,6 +1,6 @@
 # 本地模型能力同步 · dsh-local-model-capability-sync
 
-一个 [DeepSeek Harness](https://github.com/deepseek-ai)（DSH）插件：把你本机推理服务上报的**上下文长度**、**输出上限**和**思考档位**同步进 `llm-pi-ai` 的模型配置里。
+一个 [DeepSeek Harness](https://github.com/deepseek-ai)（DSH）插件：把你本机推理服务上报的**上下文长度**、**输出上限**和**思考档位**同步进 `llm-pi-ai` 的模型配置里。服务端没有上报输出上限时，插件不写入 `maxTokens`，并会移除此前写入的兜底值，让 DSH/pi-ai 使用自己的输出上限回退。
 
 换引擎、换端口、加载新模型之后，不用再手改 `cordis.patch.yml` 里那些数字。
 
@@ -17,7 +17,7 @@ DSH 0.3 的模型上下文窗口只从路由配置里读：设置页那个 `/v1/
 - **多地址**：在插件配置页逐行添加本机 API 地址，保存后持久化，重启 DSH 不用重填。
 - **落盘三类字段**：
   - 上下文长度 → `contextWindow`
-  - 输出上限 → `maxTokens`
+  - 输出上限 → `maxTokens`（仅在服务端上报时写入；未上报时移除插件此前写入的值）
   - 思考档位 → `reasoningEfforts`（`none` / `off` 写成 `off: null`）
 - **地址写法宽松**：`127.0.0.1:8081`、`http://127.0.0.1:8081`、`http://127.0.0.1:8081/v1`、甚至带 `/models` 都能识别，会自动补全和归一。
 - **按模型 id / name 匹配**：你填的地址即使和 provider 的 `baseURL` 不完全一致，只要模型 id / name 对得上，也会更新对应模型。
@@ -49,7 +49,7 @@ dsh plugin --profile <你的profile> add github:yzwyo/dsh-local-model-capability
 
 地址列表存在当前 profile 的 `cordis.patch.yml` 里，这个插件对应的 `config.endpoints` 下。
 
-可选的 `config.maxOutputTokens`（默认 `32768`）：服务端 `/models` 没有上报输出上限时，写回的 `maxTokens` 会取「这个值」和「上下文 − 8」里较小的一个。不要把它设得接近上下文长度——DSH 会把 `maxTokens` 当作每次请求的输出预留，并从同一份上下文里扣掉它；预留太大时自动压缩会算不出可用的消息预算（`reservedCompletionTokens` 占满窗口，压缩直接不工作），日常请求也更容易和真实的 prompt 撞车。
+服务端 `/models` 上报了输出上限时，插件把该值（不超过上下文 − 8）写入 `maxTokens`；服务端没有上报时，插件不猜输出上限，保留显式的 `contextWindow`（例如 262144），删除此前由插件写入的 `maxTokens`，交给 DSH/pi-ai 的默认回退处理。这样既不会把一次回复卡在 32768，也不会让显式 `maxTokens` 占掉自动压缩的窗口预算。
 
 可选的 `config.launcherRunDir`（默认空）填写 StrataDeck 启动器的 `run` 目录后，插件会把该目录里各 profile 的 `--max-context` 作为 `strata` 模型没有在线读取到时的回退值；留空则不读取任何启动器文件。
 
@@ -58,7 +58,7 @@ dsh plugin --profile <你的profile> add github:yzwyo/dsh-local-model-capability
 | 目标 | 依次尝试的服务端字段 |
 |---|---|
 | 上下文长度 | `context_length` → `max_model_len` → `limit.context` → `meta.n_ctx` |
-| 输出上限 | `limit.output` → `max_tokens` → `meta.llamaswap.max_output_tokens`；都没有时取 `min(maxOutputTokens, 上下文长度 − 8)`（`maxOutputTokens` 默认 32768） |
+| 输出上限 | `limit.output` → `max_tokens` → `meta.llamaswap.max_output_tokens`；都没有时**不写** `maxTokens`，并移除插件此前写入的值（交给 DSH/pi-ai 默认处理） |
 | 思考档位 | `reasoning.supported_efforts` → `reasoning.efforts` → `reasoning_efforts` → `reasoningEfforts` → `supported_reasoning_efforts` → `capabilities.reasoning.efforts` → `meta.reasoning.supported_efforts` |
 
 写回的档位键限定为 `off`、`minimal`、`low`、`medium`、`high`、`xhigh`、`max`；服务端只给 `off` 或全是无法识别的档位时，不覆盖原配置。
@@ -69,7 +69,7 @@ dsh plugin --profile <你的profile> add github:yzwyo/dsh-local-model-capability
 - 服务端没列出的模型保持原配置不动。
 - 写配置会重新加载 `llm-pi-ai` 行，**当时正在流式输出的模型请求可能中断**，插件不会重试它。
 - 如果插件正好被热重载、且此刻需要写配置，DSH 禁止在 HMR 事务里嵌套写入，本次同步会推迟到下次新建会话或重启 DSH。
-- 仅当配置了 `launcherRunDir` 时，StrataDeck 启动器的 `run/<profile>.json` 才作为 `strata` provider 未加载模型的回退来源（取其 `--max-context`）。
+- 仅当配置了 `launcherRunDir` 时，StrataDeck 启动器的 `run/<profile>.json` 才作为 `strata` provider 未加载模型的回退来源（取其 `--max-context` 作为 `contextWindow`；启动器不提供输出上限，因此该来源同样不会写 `maxTokens`）。
 - 运行日志：系统临时目录下的 `local-model-capability-sync.log`（超过 256 KiB 后停止追加）。
 
 ## 关闭插件后会怎样

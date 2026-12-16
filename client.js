@@ -111,7 +111,7 @@ window.__ModuleLoader__.load({
       return h('div', { style: styles.root },
         h('p', { style: styles.hint },
           '填写本机推理引擎的 API 地址（可带端口，像 http://127.0.0.1:8081 或 http://127.0.0.1:8081/v1 都可以）。',
-          '启动 DSH 或新建会话时，插件会读取这些地址的 /v1/models 接口，并把上下文长度、输出上限和思考模式档位写回对应模型。'),
+          '启动 DSH 或新建会话时，插件会读取这些地址的 /v1/models 接口，并把上下文长度、输出上限（仅在服务端上报时）和思考模式档位写回对应模型；服务端未上报输出上限时会移除此前写入的 maxTokens。'),
         h('div', { style: styles.list },
           draft.length === 0
             ? h('p', { style: styles.note }, '还没有添加地址。留空时插件仍会自动跟随 llm-pi-ai 中配置的本机 provider。')
